@@ -1,7 +1,20 @@
 """
-Models package for Business Entity Resolution.
+Models and Feature Extraction for Business Entity Resolution.
+ML Challenge 2026
 """
 
-from .rule_baseline import run_rule_baselines
+from src.business_entity_resolution.models.features import (
+    PairwiseFeatureExtractor,
+    PairFeatures,
+)
+from src.business_entity_resolution.models.matcher import (
+    EntityMatcher,
+    ThresholdOptimizer,
+)
 
-__all__ = ["run_rule_baselines"]
+__all__ = [
+    "PairwiseFeatureExtractor",
+    "PairFeatures",
+    "EntityMatcher",
+    "ThresholdOptimizer",
+]
