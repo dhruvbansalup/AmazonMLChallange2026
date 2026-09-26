@@ -1,0 +1,595 @@
+{
+  "timestamp": "2026-09-27 00:05:53",
+  "problem_statement_summary": {
+    "task": "Business Entity Resolution (ER)",
+    "reference_source": "Source 1 (deduplicated reference)",
+    "target_sources": [
+      "Source 2",
+      "Source 3"
+    ],
+    "evaluation_metric": "F_0.5 (macro-averaged over all Source 1 entities)",
+    "singleton_handling": "Singletons score 1.0 if empty list predicted, 0.0 otherwise",
+    "submission_files": [
+      "output/matching_results.tsv (final matches)",
+      "output/candidate_pairs.tsv (blocking candidates)"
+    ],
+    "country_coverage": {
+      "train": [
+        "US",
+        "India"
+      ],
+      "test": [
+        "US",
+        "India",
+        "France (zero-shot country in test)"
+      ]
+    }
+  },
+  "train_files": [
+    {
+      "file_name": "train_source1.tsv",
+      "file_path": "dataset/train/train_source1.tsv",
+      "file_size_bytes": 210069713,
+      "file_size_mb": 200.34,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 2206821,
+      "unique_entity_ids": 2206821,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "US": 1323633,
+        "India": 883188
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 0,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 0.0,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 3.0,
+        "p25": 18.0,
+        "median": 24.0,
+        "p75": 30.0,
+        "p95": 37.0,
+        "p99": 42.0,
+        "max": 87.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 5.0,
+        "p99": 6.0,
+        "max": 10.0
+      },
+      "business_address_char_len": {
+        "min": 13.0,
+        "p25": 33.0,
+        "median": 41.0,
+        "p75": 69.0,
+        "p95": 102.0,
+        "p99": 124.0,
+        "max": 256.0
+      },
+      "business_address_word_count": {
+        "min": 2.0,
+        "p25": 5.0,
+        "median": 7.0,
+        "p75": 10.0,
+        "p95": 15.0,
+        "p99": 19.0,
+        "max": 38.0
+      },
+      "top_business_names": [
+        "White Consultancy Private Limited",
+        "Happy Deli",
+        "Dermatology Green Medicine",
+        "Secunderabad Park Private Limited",
+        "Pacific Learning Laboratories LLC",
+        "Global Ministries",
+        "Impetus Hotel Public Limited",
+        "Fleming Global Manufacturing Inc",
+        "Kial Weaver Signature Associates Halifax",
+        "Alpha Media Private Limited"
+      ]
+    },
+    {
+      "file_name": "train_source2.tsv",
+      "file_path": "dataset/train/train_source2.tsv",
+      "file_size_bytes": 489301488,
+      "file_size_mb": 466.63,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 5034616,
+      "unique_entity_ids": 5034616,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "India": 2017799,
+        "US": 3016817
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 168967,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 3.3561,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 2.0,
+        "p25": 19.0,
+        "median": 25.0,
+        "p75": 31.0,
+        "p95": 40.0,
+        "p99": 48.0,
+        "max": 103.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 5.0,
+        "p99": 6.0,
+        "max": 15.0
+      },
+      "business_address_char_len": {
+        "min": 0.0,
+        "p25": 30.0,
+        "median": 37.0,
+        "p75": 61.0,
+        "p95": 96.0,
+        "p99": 118.0,
+        "max": 230.0
+      },
+      "business_address_word_count": {
+        "min": 0.0,
+        "p25": 5.0,
+        "median": 6.0,
+        "p75": 9.0,
+        "p95": 15.0,
+        "p99": 18.0,
+        "max": 34.0
+      },
+      "top_business_names": [
+        "FOUNDATION EXCEL AGENCY PRIVATE  LIMITED",
+        "Keystone Odyssey Odyssey LLC",
+        "Hail, Harris & Roberts Inc",
+        "[INCORPORATED] PEAK TRADIN6 NETWORKS SOUTHSIDE",
+        "prprivate.com",
+        "SWAYAMBHU BROTHERS LLP",
+        "L E Pierce Cal [PC]",
+        "Luxmi Steel",
+        "Nyssa Citizen Roman",
+        "Cornerstone Cloud Labs  LLC"
+      ]
+    },
+    {
+      "file_name": "train_source3.tsv",
+      "file_path": "dataset/train/train_source3.tsv",
+      "file_size_bytes": 503705637,
+      "file_size_mb": 480.37,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 5285603,
+      "unique_entity_ids": 5285603,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "US": 3170056,
+        "India": 2115547
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 175916,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 3.3282,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 2.0,
+        "p25": 18.0,
+        "median": 25.0,
+        "p75": 31.0,
+        "p95": 42.0,
+        "p99": 50.0,
+        "max": 96.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 6.0,
+        "p99": 7.0,
+        "max": 14.0
+      },
+      "business_address_char_len": {
+        "min": 0.0,
+        "p25": 35.0,
+        "median": 42.0,
+        "p75": 54.0,
+        "p95": 91.0,
+        "p99": 115.0,
+        "max": 234.0
+      },
+      "business_address_word_count": {
+        "min": 0.0,
+        "p25": 5.0,
+        "median": 6.0,
+        "p75": 8.0,
+        "p95": 14.0,
+        "p99": 18.0,
+        "max": 34.0
+      },
+      "top_business_names": [
+        "Gomez Optimal",
+        "Estell's Creative",
+        "Modern Center Brothers",
+        "SAV Holdings",
+        "erwinsignaturekrakacquisition.com",
+        "Snell Cmpleee Glass Corp",
+        "Chavarin Property \u00f3f Queensbury LLC",
+        "NV Pharma",
+        "Innovative Cargo  Concepts",
+        "-- Maryl-Khalil Old Corp"
+      ]
+    }
+  ],
+  "test_files": [
+    {
+      "file_name": "test_source1.tsv",
+      "file_path": "dataset/test/test_source1.tsv",
+      "file_size_bytes": 175022086,
+      "file_size_mb": 166.91,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 1732544,
+      "unique_entity_ids": 1732544,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "US": 663106,
+        "France": 259452,
+        "India": 809986
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 0,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 0.0,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 3.0,
+        "p25": 18.0,
+        "median": 24.0,
+        "p75": 29.0,
+        "p95": 36.0,
+        "p99": 42.0,
+        "max": 85.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 5.0,
+        "p99": 6.0,
+        "max": 13.0
+      },
+      "business_address_char_len": {
+        "min": 14.0,
+        "p25": 36.0,
+        "median": 50.0,
+        "p75": 74.0,
+        "p95": 105.0,
+        "p99": 125.0,
+        "max": 238.0
+      },
+      "business_address_word_count": {
+        "min": 2.0,
+        "p25": 6.0,
+        "median": 8.0,
+        "p75": 11.0,
+        "p95": 16.0,
+        "p99": 19.0,
+        "max": 43.0
+      },
+      "top_business_names": [
+        "Urgent Care Group",
+        "Eye Health LLC",
+        "Thermal & Fils SASU",
+        "Tech Management Private Limited",
+        "Chayan Trading Private Limited",
+        "Fregoso, Andrews and Reed Biotech Associates",
+        "Indo Infrastructure Private Limited",
+        "Creative Developers Limited",
+        "Brown Outdoor LLC",
+        "Caravane Amicale SAS"
+      ]
+    },
+    {
+      "file_name": "test_source2.tsv",
+      "file_path": "dataset/test/test_source2.tsv",
+      "file_size_bytes": 509456422,
+      "file_size_mb": 485.86,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 4887273,
+      "unique_entity_ids": 4887273,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "India": 2312565,
+        "France": 703378,
+        "US": 1871330
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 129408,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 2.6479,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 2.0,
+        "p25": 19.0,
+        "median": 25.0,
+        "p75": 32.0,
+        "p95": 42.0,
+        "p99": 49.0,
+        "max": 90.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 5.0,
+        "p99": 6.0,
+        "max": 13.0
+      },
+      "business_address_char_len": {
+        "min": 0.0,
+        "p25": 32.0,
+        "median": 42.0,
+        "p75": 67.0,
+        "p95": 99.0,
+        "p99": 120.0,
+        "max": 234.0
+      },
+      "business_address_word_count": {
+        "min": 0.0,
+        "p25": 5.0,
+        "median": 7.0,
+        "p75": 10.0,
+        "p95": 15.0,
+        "p99": 19.0,
+        "max": 38.0
+      },
+      "top_business_names": [
+        "Fanni's Dmaigesostcis",
+        "Center Grand PLLC",
+        "VIOVERA TOLNS",
+        "OZT \u00c0MICALE SAS",
+        "Boyd Roofing, Inc",
+        "Livingood's Desert Consultants Ltd",
+        "\u00c9tablissements D\u00ebleves EURL",
+        "Williams'S Bistro",
+        "Eye Coastal Care Associates Summit",
+        "SHESH SEVA SAMITI CORP"
+      ]
+    },
+    {
+      "file_name": "test_source3.tsv",
+      "file_path": "dataset/test/test_source3.tsv",
+      "file_size_bytes": 506002772,
+      "file_size_mb": 482.56,
+      "columns": [
+        "entity_id",
+        "business_name",
+        "business_address",
+        "country"
+      ],
+      "row_count": 5082316,
+      "unique_entity_ids": 5082316,
+      "duplicate_entity_ids": 0,
+      "duplicate_rows": 0,
+      "country_distribution": {
+        "India": 2405000,
+        "France": 731615,
+        "US": 1945701
+      },
+      "missing_values": {
+        "entity_id": 0,
+        "business_name": 0,
+        "business_address": 136098,
+        "country": 0
+      },
+      "missing_percentages": {
+        "entity_id": 0.0,
+        "business_name": 0.0,
+        "business_address": 2.6779,
+        "country": 0.0
+      },
+      "business_name_char_len": {
+        "min": 2.0,
+        "p25": 19.0,
+        "median": 25.0,
+        "p75": 32.0,
+        "p95": 42.0,
+        "p99": 50.0,
+        "max": 99.0
+      },
+      "business_name_word_count": {
+        "min": 1.0,
+        "p25": 3.0,
+        "median": 4.0,
+        "p75": 4.0,
+        "p95": 6.0,
+        "p99": 7.0,
+        "max": 13.0
+      },
+      "business_address_char_len": {
+        "min": 0.0,
+        "p25": 35.0,
+        "median": 43.0,
+        "p75": 59.0,
+        "p95": 94.0,
+        "p99": 117.0,
+        "max": 232.0
+      },
+      "business_address_word_count": {
+        "min": 0.0,
+        "p25": 5.0,
+        "median": 7.0,
+        "p75": 9.0,
+        "p95": 15.0,
+        "p99": 19.0,
+        "max": 39.0
+      },
+      "top_business_names": [
+        "Sun \u092a\u093e\u0935\u0930 Provision",
+        "Inc Arden's Tire Shop",
+        "Fox, Mcclusky and Powers Coastal Highland Inc.",
+        "\u0936\u0915\u094d\u0924\u093f \u0907\u092e\u094d\u092a\u0947\u0915\u094d\u0938 \u092a\u094d\u0930\u093e\u0907\u0935\u0947\u091f \u0932\u093f\u092e\u093f\u091f\u0947\u0921",
+        "Jahnvi Media Enterprises Pvt Ltd",
+        "Madanlal Limited Limited Farmer Private (India)",
+        "@xdclothing",
+        "Lyran Motors Metro (LLC)",
+        "TV Primaire",
+        "Shakti Founnration Private Limited"
+      ]
+    }
+  ],
+  "ground_truth": {
+    "file_name": "train_ground_truth.tsv",
+    "file_path": "dataset/train/train_ground_truth.tsv",
+    "file_size_bytes": 127015583,
+    "file_size_mb": 121.13,
+    "columns": [
+      "source1_entity_id",
+      "matched_entity_ids"
+    ],
+    "total_source1_entities": 2206821,
+    "unique_source1_entities": 2206821,
+    "duplicate_source1_entities": 0,
+    "singletons_count": 123247,
+    "singletons_percentage": 5.58,
+    "one_match_count": 119157,
+    "one_match_percentage": 5.4,
+    "multi_match_count": 1964417,
+    "multi_match_percentage": 89.02,
+    "total_positive_pairs": 7638365,
+    "s2_targets_count": 3693619,
+    "s2_targets_percentage": 48.36,
+    "s3_targets_count": 3944746,
+    "s3_targets_percentage": 51.64,
+    "avg_matches_per_s1": 3.461,
+    "avg_matches_per_matched_s1": 3.666,
+    "match_count_distribution": {
+      "0": 123247,
+      "1": 119157,
+      "2": 375212,
+      "3": 530841,
+      "4": 484115,
+      "5": 321957,
+      "6": 164868,
+      "7": 63968,
+      "8": 18680,
+      "9": 4205,
+      "10": 534,
+      "11": 37
+    },
+    "match_count_quantiles": {
+      "min": 0.0,
+      "p25": 2.0,
+      "median": 3.0,
+      "p75": 5.0,
+      "p95": 6.0,
+      "p99": 8.0,
+      "max": 11.0
+    }
+  },
+  "exact_matching_signals": {
+    "sample_s1_count": 50000,
+    "total_true_pairs_evaluated": 172731,
+    "exact_raw_name_recall": {
+      "matches": 7992,
+      "percentage": 4.63
+    },
+    "exact_norm_name_recall": {
+      "matches": 37432,
+      "percentage": 21.67
+    },
+    "exact_raw_addr_recall": {
+      "matches": 3932,
+      "percentage": 2.28
+    },
+    "exact_norm_addr_recall": {
+      "matches": 14338,
+      "percentage": 8.3
+    },
+    "exact_norm_both_recall": {
+      "matches": 2225,
+      "percentage": 1.29
+    },
+    "key_takeaways": [
+      "Only 1.29% of true pairs match on BOTH exact normalized name and address.",
+      "Exact normalized name alone captures only 21.67% of true matches.",
+      "Exact normalized address captures only 8.3% of true matches.",
+      "Conclusion: Exact matching fails to recall >78% of true matches due to spelling variations, legal suffixes, abbreviations, and landmark addresses.",
+      "A multi-tier fuzzy blocking strategy (e.g., token inverted index, character n-gram MinHash/LSH) and a learned scoring model are strictly necessary."
+    ]
+  }
+}
