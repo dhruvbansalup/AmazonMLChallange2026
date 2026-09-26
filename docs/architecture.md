@@ -139,6 +139,27 @@ For every candidate pair $(S_1, S_i)$, the feature extractor computes 22 signals
 
 ---
 
-### 5. Pipeline Orchestration & Execution (`src/business_entity_resolution/pipeline.py` & `run_pipeline.py`)
-- Class `EntityResolutionPipeline` encapsulates the full lifecycle (`fit`, `predict`, `save`, `load`).
+### 5. Neural Transformer Models (`src/business_entity_resolution/models/transformer_encoder.py`)
+- **Multilingual Bi-Encoder (`EntityBiEncoder`)**:
+  - Encodes formatted entity sequences (`Business: {name} | Address: {address} | Country: {country}`) into dense 384-dimensional L2-normalized representations using `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (Apache 2.0, 117M parameters).
+  - Robust across US, India (Hindi transliterations), and France (open-set test set).
+  - Cosine similarity between embeddings provides a dense semantic matching score.
+- **Deep Cross-Encoder Re-ranker (`EntityCrossEncoder`)**:
+  - Concatenates pairs through deep bidirectional cross-attention: `[CLS] Entity A [SEP] Entity B [SEP]`.
+  - Captures complex token-to-token interactions between noisy names, misspelled address tokens, abbreviations, and landmark descriptions.
+  - Generates calibrated match probability $P(\text{match})$.
+
+---
+
+### 6. State-of-the-Art Hybrid Multi-Modal Ensembling (`src/business_entity_resolution/models/hybrid_matcher.py`)
+- **`HybridEntityMatcher`**:
+  Combines the high-throughput, structured lexical/phonetic precision of LightGBM GBDT with the deep semantic understanding of Transformer Cross-Encoders:
+  $$P_{\text{hybrid}} = w_{\text{gbdt}} \cdot P_{\text{gbdt}} + w_{\text{trans}} \cdot P_{\text{transformer}}$$
+- **Macro $F_{0.5}$ Tuning**: The hybrid decision threshold is calibrated specifically on the held-out validation set to optimize the precision-weighted macro $F_{0.5}$ objective.
+
+---
+
+### 7. Pipeline Orchestration & Execution (`src/business_entity_resolution/pipeline.py` & `run_pipeline.py`)
+- Class `EntityResolutionPipeline` encapsulates the full lifecycle (`fit`, `predict`, `save`, `load`), supporting `--model-type gbdt`, `--model-type hybrid`, and `--model-type transformer`.
 - The runner script `run_pipeline.py` exposes a clean command-line interface with sub-sampling support, unbuffered real-time logging, and automatic submission validation via `utils/validate_submission.py`.
+

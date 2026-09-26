@@ -203,6 +203,30 @@ def main():
         help="Learning rate for GBDT model",
     )
     parser.add_argument(
+        "--model-type",
+        choices=["gbdt", "hybrid", "transformer"],
+        default="gbdt",
+        help="Matching model architecture: 'gbdt' (LightGBM), 'hybrid' (GBDT + Cross-Encoder blend), or 'transformer' (Deep Cross-Encoder)",
+    )
+    parser.add_argument(
+        "--cross-encoder",
+        type=str,
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        help="HuggingFace model identifier for Transformer Cross-Encoder",
+    )
+    parser.add_argument(
+        "--bi-encoder",
+        type=str,
+        default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        help="HuggingFace model identifier for Transformer Bi-Encoder",
+    )
+    parser.add_argument(
+        "--transformer-epochs",
+        type=int,
+        default=2,
+        help="Training epochs for Transformer fine-tuning",
+    )
+    parser.add_argument(
         "--val-frac",
         type=float,
         default=0.15,
@@ -218,9 +242,13 @@ def main():
         return
 
     pipeline = EntityResolutionPipeline(
+        model_type=args.model_type,
         top_k_candidates=args.top_k,
         n_estimators=args.n_estimators,
         learning_rate=args.learning_rate,
+        cross_encoder_name=args.cross_encoder,
+        bi_encoder_name=args.bi_encoder,
+        transformer_epochs=args.transformer_epochs,
     )
 
     # 1. TRAIN PHASE

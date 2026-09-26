@@ -2,8 +2,9 @@
 Business Entity Resolution — End-to-End Modular Pipeline
 ML Challenge 2026
 
-Orchestrates candidate blocking, pairwise feature extraction, supervised model training,
-threshold optimization for macro F_0.5, and test-set inference generation.
+Orchestrates candidate blocking, pairwise feature extraction, supervised model training
+(GBDT, Neural Transformer Cross-Encoder, or Hybrid Ensemble), threshold optimization
+for macro F_0.5, and test-set inference generation.
 """
 
 from __future__ import annotations
@@ -29,6 +30,12 @@ from src.business_entity_resolution.models.matcher import (
     EntityMatcher,
     ThresholdOptimizer,
 )
+from src.business_entity_resolution.models.transformer_encoder import (
+    format_entity_text,
+)
+from src.business_entity_resolution.models.hybrid_matcher import (
+    HybridEntityMatcher,
+)
 from src.business_entity_resolution.evaluation.metrics import (
     evaluate_predictions,
 )
@@ -38,27 +45,47 @@ class EntityResolutionPipeline:
     """
     End-to-end modular pipeline for Business Entity Resolution.
     Designed for scalable, reproducible local and Google Colab execution.
+    Supports GBDT, Transformer, and Hybrid ensembled matching.
     """
 
     def __init__(
         self,
+        model_type: str = "gbdt",
         top_k_candidates: int = 25,
         n_estimators: int = 250,
         learning_rate: float = 0.05,
+        cross_encoder_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        bi_encoder_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        transformer_epochs: int = 2,
         random_state: int = 42,
     ):
+        self.model_type = model_type.lower()
         self.top_k_candidates = top_k_candidates
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
+        self.cross_encoder_name = cross_encoder_name
+        self.bi_encoder_name = bi_encoder_name
+        self.transformer_epochs = transformer_epochs
         self.random_state = random_state
 
         self.blocker: Optional[CandidateBlocker] = None
         self.feature_extractor = PairwiseFeatureExtractor()
-        self.matcher = EntityMatcher(
-            n_estimators=self.n_estimators,
-            learning_rate=self.learning_rate,
-            random_state=self.random_state,
-        )
+
+        if self.model_type in ["hybrid", "transformer"]:
+            self.matcher: Union[EntityMatcher, HybridEntityMatcher] = HybridEntityMatcher(
+                n_estimators=self.n_estimators,
+                learning_rate=self.learning_rate,
+                cross_encoder_name=self.cross_encoder_name,
+                bi_encoder_name=self.bi_encoder_name,
+                random_state=self.random_state,
+            )
+        else:
+            self.matcher = EntityMatcher(
+                n_estimators=self.n_estimators,
+                learning_rate=self.learning_rate,
+                random_state=self.random_state,
+            )
+
         self.threshold_optimizer = ThresholdOptimizer()
         self.optimal_threshold: float = 0.65
 
@@ -74,15 +101,6 @@ class EntityResolutionPipeline:
     ) -> Dict[str, Any]:
         """
         Train the candidate blocking and supervised matching pipeline.
-
-        Args:
-            train_s1_df: Source 1 dataframe (entity_id, business_name, business_address, country)
-            train_s2_df: Source 2 dataframe
-            train_s3_df: Source 3 dataframe
-            ground_truth_df: Ground truth dataframe (source1_entity_id, matched_entity_ids)
-            val_frac: Fraction of Source 1 entities held out for validation and threshold tuning
-            neg_sample_ratio: Ratio of negative candidate pairs sampled per positive pair
-            verbose: Enable progress logging
         """
         random.seed(self.random_state)
         np.random.seed(self.random_state)
@@ -144,6 +162,7 @@ class EntityResolutionPipeline:
         # 5. Extract training features (positive + sampled negatives)
         X_train_list: List[np.ndarray] = []
         y_train_list: List[int] = []
+        train_pair_texts: List[Tuple[str, str]] = []
 
         if verbose:
             print("[Pipeline] Extracting pairwise features for training...")
@@ -160,6 +179,7 @@ class EntityResolutionPipeline:
             s1_parsed = self.feature_extractor.parse_entity(
                 s1_id, str(s1_name), str(s1_addr), str(s1_ctry)
             )
+            s1_text = format_entity_text(s1_name, s1_addr, s1_ctry)
 
             true_targets = gt_mapping.get(s1_id, set())
             candidate_list = train_cands.get(s1_id, [])
@@ -188,6 +208,9 @@ class EntityResolutionPipeline:
                     feat = self.feature_extractor.compute_features(s1_parsed, t_parsed, rank=rank)
                     X_train_list.append(feat)
                     y_train_list.append(1)
+                    if self.model_type in ["hybrid", "transformer"]:
+                        t_text = format_entity_text(t_name, t_addr, t_ctry)
+                        train_pair_texts.append((s1_text, t_text))
 
             # Extract negative pairs
             for neg_id in sampled_negs:
@@ -200,6 +223,9 @@ class EntityResolutionPipeline:
                     feat = self.feature_extractor.compute_features(s1_parsed, t_parsed, rank=rank)
                     X_train_list.append(feat)
                     y_train_list.append(0)
+                    if self.model_type in ["hybrid", "transformer"]:
+                        t_text = format_entity_text(t_name, t_addr, t_ctry)
+                        train_pair_texts.append((s1_text, t_text))
 
         X_train = np.array(X_train_list, dtype=np.float32)
         y_train = np.array(y_train_list, dtype=np.int32)
@@ -209,10 +235,20 @@ class EntityResolutionPipeline:
             n_neg = int(np.sum(y_train == 0))
             print(f"[Pipeline] Training feature matrix: {X_train.shape} (Positives: {n_pos:,}, Negatives: {n_neg:,})")
 
-        # 6. Fit Supervised Model
+        # 6. Fit Supervised Model (GBDT or Hybrid)
         if verbose:
-            print("[Pipeline] Fitting EntityMatcher (LightGBM)...")
-        self.matcher.fit(X_train, y_train)
+            print(f"[Pipeline] Fitting Matcher ({self.model_type.upper()})...")
+
+        if self.model_type in ["hybrid", "transformer"]:
+            self.matcher.fit(
+                X_train,
+                train_pair_texts,
+                y_train,
+                epochs=self.transformer_epochs,
+                verbose=verbose,
+            )
+        else:
+            self.matcher.fit(X_train, y_train)
 
         # 7. Validation: Generate candidates, compute probabilities, and optimize threshold
         if verbose:
@@ -246,11 +282,13 @@ class EntityResolutionPipeline:
             s1_parsed = self.feature_extractor.parse_entity(
                 s1_id, str(s1_name), str(s1_addr), str(s1_ctry)
             )
+            s1_text = format_entity_text(s1_name, s1_addr, s1_ctry)
             cands = val_cands.get(s1_id, [])
             cand_probs: List[Tuple[str, float]] = []
 
             if cands:
                 cand_feats: List[np.ndarray] = []
+                cand_texts: List[Tuple[str, str]] = []
                 valid_cands: List[str] = []
                 for rank, cid in enumerate(cands, start=1):
                     if cid in target_dict:
@@ -263,9 +301,16 @@ class EntityResolutionPipeline:
                         )
                         cand_feats.append(feat)
                         valid_cands.append(cid)
+                        if self.model_type in ["hybrid", "transformer"]:
+                            t_text = format_entity_text(t_name, t_addr, t_ctry)
+                            cand_texts.append((s1_text, t_text))
 
                 if cand_feats:
-                    probs = self.matcher.predict_proba(np.array(cand_feats, dtype=np.float32))
+                    X_cands = np.array(cand_feats, dtype=np.float32)
+                    if self.model_type in ["hybrid", "transformer"]:
+                        probs = self.matcher.predict_proba(X_cands, cand_texts)
+                    else:
+                        probs = self.matcher.predict_proba(X_cands)
                     cand_probs = list(zip(valid_cands, probs))
 
             val_predictions[s1_id] = cand_probs
@@ -275,9 +320,10 @@ class EntityResolutionPipeline:
             val_predictions, val_gt_subset, verbose=verbose
         )
         self.optimal_threshold = best_tau
-        self.matcher.threshold = best_tau
+        self.matcher.optimal_threshold = best_tau
 
         return {
+            "model_type": self.model_type,
             "optimal_threshold": best_tau,
             "blocking_recall": blocking_recall,
             "validation_metrics": best_eval,
@@ -292,7 +338,6 @@ class EntityResolutionPipeline:
         output_dir: str = "output",
         matching_filename: str = "matching_results.tsv",
         candidate_filename: str = "candidate_pairs.tsv",
-        batch_size: int = 25000,
         verbose: bool = True,
     ) -> Tuple[str, str]:
         """
@@ -357,7 +402,10 @@ class EntityResolutionPipeline:
                     s1_parsed = self.feature_extractor.parse_entity(
                         s1_id, str(s1_name), str(s1_addr), str(s1_ctry)
                     )
+                    s1_text = format_entity_text(s1_name, s1_addr, s1_ctry)
+
                     cand_feats: List[np.ndarray] = []
+                    cand_texts: List[Tuple[str, str]] = []
                     valid_cands: List[str] = []
 
                     for rank, cid in enumerate(cands, start=1):
@@ -371,11 +419,17 @@ class EntityResolutionPipeline:
                             )
                             cand_feats.append(feat)
                             valid_cands.append(cid)
+                            if self.model_type in ["hybrid", "transformer"]:
+                                t_text = format_entity_text(t_name, t_addr, t_ctry)
+                                cand_texts.append((s1_text, t_text))
 
                     if cand_feats:
-                        probs = self.matcher.predict_proba(
-                            np.array(cand_feats, dtype=np.float32)
-                        )
+                        X_cands = np.array(cand_feats, dtype=np.float32)
+                        if self.model_type in ["hybrid", "transformer"]:
+                            probs = self.matcher.predict_proba(X_cands, cand_texts)
+                        else:
+                            probs = self.matcher.predict_proba(X_cands)
+
                         for cid, p in zip(valid_cands, probs):
                             if p >= self.optimal_threshold:
                                 matched_ids.append(cid)
@@ -394,28 +448,53 @@ class EntityResolutionPipeline:
         import joblib
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         data = {
-            "matcher_model": self.matcher.model,
+            "model_type": self.model_type,
             "optimal_threshold": self.optimal_threshold,
             "top_k_candidates": self.top_k_candidates,
             "n_estimators": self.n_estimators,
             "learning_rate": self.learning_rate,
+            "cross_encoder_name": self.cross_encoder_name,
+            "bi_encoder_name": self.bi_encoder_name,
+            "transformer_epochs": self.transformer_epochs,
             "random_state": self.random_state,
         }
+
+        if self.model_type in ["hybrid", "transformer"]:
+            data["gbdt_model"] = self.matcher.gbdt_matcher.model
+            data["gbdt_weight"] = self.matcher.gbdt_weight
+            data["transformer_weight"] = self.matcher.transformer_weight
+        else:
+            data["gbdt_model"] = self.matcher.model
+
         joblib.dump(data, filepath)
 
     @classmethod
-    def load(cls, filepath: str) -> "EntityResolutionPipeline":
+    def load(cls, filepath: str, device: Optional[str] = None) -> "EntityResolutionPipeline":
         """Load trained pipeline model and parameters from disk."""
         import joblib
         data = joblib.load(filepath)
+        model_type = data.get("model_type", "gbdt")
         pipeline = cls(
+            model_type=model_type,
             top_k_candidates=data.get("top_k_candidates", 25),
             n_estimators=data.get("n_estimators", 250),
             learning_rate=data.get("learning_rate", 0.05),
+            cross_encoder_name=data.get("cross_encoder_name", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
+            bi_encoder_name=data.get("bi_encoder_name", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"),
+            transformer_epochs=data.get("transformer_epochs", 2),
             random_state=data.get("random_state", 42),
         )
-        pipeline.matcher.model = data["matcher_model"]
-        pipeline.optimal_threshold = data.get("optimal_threshold", 0.65)
-        pipeline.matcher.threshold = pipeline.optimal_threshold
-        return pipeline
 
+        pipeline.optimal_threshold = data.get("optimal_threshold", 0.65)
+        if model_type in ["hybrid", "transformer"]:
+            pipeline.matcher.gbdt_matcher.model = data["gbdt_model"]
+            pipeline.matcher.gbdt_weight = data.get("gbdt_weight", 0.55)
+            pipeline.matcher.transformer_weight = data.get("transformer_weight", 0.45)
+            pipeline.matcher.optimal_threshold = pipeline.optimal_threshold
+            pipeline.matcher.device = device
+            pipeline.matcher._init_transformers()
+        else:
+            pipeline.matcher.model = data["gbdt_model"]
+            pipeline.matcher.threshold = pipeline.optimal_threshold
+
+        return pipeline
