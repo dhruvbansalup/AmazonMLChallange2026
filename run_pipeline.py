@@ -41,6 +41,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from src.business_entity_resolution.pipeline import EntityResolutionPipeline
+from utils.download_dataset import ensure_dataset
 
 
 def log(msg: str) -> None:
@@ -63,6 +64,10 @@ def load_dataset(
     s1_path = os.path.join(split_dir, f"{split}_source1.tsv")
     s2_path = os.path.join(split_dir, f"{split}_source2.tsv")
     s3_path = os.path.join(split_dir, f"{split}_source3.tsv")
+
+    if not os.path.exists(s1_path):
+        log(f"Dataset files not found in '{split_dir}'. Attempting automatic download & extraction...")
+        ensure_dataset(data_dir=data_dir)
 
     log(f"Reading {s1_path}...")
     if sample_size and sample_size > 0:
@@ -232,10 +237,18 @@ def main():
         default=0.15,
         help="Validation split fraction for threshold calibration",
     )
+    parser.add_argument(
+        "--download-data",
+        action="store_true",
+        help="Automatically download and extract competition dataset if missing",
+    )
 
     args = parser.parse_args()
     start_time = time.time()
     os.makedirs(args.output_dir, exist_ok=True)
+
+    if args.download_data:
+        ensure_dataset(data_dir=args.data_dir)
 
     if args.mode == "validate":
         run_validation_script(args.output_dir, args.data_dir)

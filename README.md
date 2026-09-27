@@ -86,22 +86,23 @@ python utils/validate_submission.py \
 
 ---
 
-## Google Colab Training
+## Google Colab Training (Zero-Manual-Upload Workflow)
 
-To run heavy training on Google Colab so you can keep working locally:
+Offload heavy model training and inference to **Google Colab** (free T4 GPU) without manually uploading gigabytes to Google Drive:
 
 1. Open [`notebooks/colab_training_runner.ipynb`](notebooks/colab_training_runner.ipynb) in Google Colab.
-2. Mount your Google Drive or upload the project folder.
-3. Install dependencies:
-   ```bash
-   pip install rapidfuzz lightgbm scikit-learn pandas numpy tqdm joblib
-   ```
-4. Run the runner cell:
-   ```bash
-   !python run_pipeline.py --mode all --output-dir output
-   ```
-5. Run the validation cell to ensure zero-error submission outputs.
-6. Run the packaging cell to generate `submission_package.zip`.
+2. (Recommended) Add your GitHub Personal Access Token to Colab Secrets (**🔑 icon** on left sidebar -> `GITHUB_TOKEN`).
+3. Follow the numbered cells in the notebook:
+   - **Step 1**: Verify GPU runtime (`!nvidia-smi`).
+   - **Step 2**: Automatically clone or pull your private repository (`dhruvbansalup/AmazonMLChallange2026`).
+   - **Step 3**: Stream and extract `6ab10eb3b23ba_student_resource.zip` directly from the CDN to `dataset/` (~15s).
+   - **Step 4**: Install dependencies (`requirements.txt`, PyTorch, Transformers).
+   - **Step 5**: Run full training (GBDT or Transformer/Hybrid ensemble).
+   - **Step 6**: Run test inference (`output/matching_results.tsv` and `output/candidate_pairs.tsv`).
+   - **Step 7**: Run the official submission validator (`utils/validate_submission.py`).
+   - **Step 8**: Package and automatically download `submission_package.zip`.
+
+See [docs/colab_guide.md](docs/colab_guide.md) for detailed instructions and a 1-cell bootstrap snippet.
 
 ---
 
